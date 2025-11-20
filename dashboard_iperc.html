@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard IPERC - COSAPI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{ --cosapi-blue:#003A70; --cosapi-light:#00A0DF; --bg:#031b2f; --card:#042741; --muted:#9fb3c8; --accent:#F28C28; }
+*{box-sizing:border-box;font-family:Inter,Arial,Helvetica,sans-serif}
+body{margin:0;background:linear-gradient(135deg,#001826 0%, #002b4a 100%);color:#fff;padding:18px;}
+.header{display:flex;align-items:center;gap:16px}
+.logo{width:64px;height:64px;border-radius:8px;background:var(--cosapi-blue);display:flex;align-items:center;justify-content:center;font-weight:800;color:white}
+.title{font-size:20px;font-weight:800;color:var(--cosapi-light)}
+.container{display:grid;grid-template-columns:320px 1fr;gap:18px;margin-top:18px}
+.panel{background:var(--card);padding:14px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,0.4);}
+.upload{background:rgba(255,255,255,0.03);padding:10px;border-radius:8px;margin-bottom:10px}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+select,input{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);color:#fff}
+.controls{display:flex;flex-direction:column;gap:8px}
+.result{display:grid;grid-template-columns:1fr 360px;gap:12px}
+.table{max-height:520px;overflow:auto;border-radius:8px;padding:8px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent)}
+.row{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid rgba(255,255,255,0.03)}
+.col{flex:1}
+.kpis{display:flex;gap:8px;margin-bottom:8px}
+.kpi{flex:1;padding:10px;border-radius:8px;background:linear-gradient(180deg, rgba(0,0,0,0.12), rgba(255,255,255,0.02));text-align:center}
+.kpi h3{margin:0;font-size:18px;color:var(--cosapi-light)}
+.kpi p{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.matrix{margin-top:12px;text-align:center}
+.small{font-size:12px;color:var(--muted)}
+.footer{margin-top:12px;color:var(--muted);font-size:13px}
+.search{display:flex;gap:8px}
+.btn{padding:10px 12px;border-radius:8px;border:none;background:var(--cosapi-light);color:#00243a;font-weight:700;cursor:pointer}
+.tag{display:inline-block;padding:6px 8px;border-radius:6px;background:rgba(255,255,255,0.04);font-size:12px}
+.badge{padding:6px 10px;border-radius:6px;background:var(--accent);color:#00243a;font-weight:700}
+@media(max-width:900px){.container{grid-template-columns:1fr} .result{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo">COS</div>
+  <div>
+    <div class="title">Buscador Interactivo IPERC - COSAPI</div>
+    <div class="small">Plantilla amigable para trabajadores. Seleccione filtros o suba su archivo Excel.</div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="panel">
+    <div class="upload">
+      <label class="small"><strong>Opcional:</strong> Subir archivo Excel (si desea usar sus propios datos)</label>
+      <input type="file" id="fileInput" accept=".xlsx,.xls">
+      <div class="small" style="margin-top:8px">O use los datos ya cargados (data.json).</div>
+    </div>
+
+    <div class="controls">
+      <label>Actividad</label>
+      <select id="actividad"><option value="">-- Todos --</option></select>
+
+      <label>Peligro / Aspecto Ambiental</label>
+      <select id="peligro"><option value="">-- Todos --</option></select>
+
+      <label>Riesgo</label>
+      <select id="riesgo"><option value="">-- Todos --</option></select>
+
+      <label>Jerarquía de controles</label>
+      <select id="jerar"><option value="">-- Todos --</option>
+        <option>Eliminación</option><option>Sustitución</option><option>Ingeniería</option>
+        <option>Separación</option><option>Control administrativo</option><option>EPP</option>
+      </select>
+
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input id="q" placeholder="Buscar palabra clave..." />
+        <button class="btn" id="clearBtn">Limpiar</button>
+      </div>
+    </div>
+
+    <div class="footer small">Colores corporativos COSAPI. Use los filtros para explorar la información. Versión 1.0</div>
+  </div>
+
+  <div class="panel">
+    <div class="kpis">
+      <div class="kpi"><h3 id="k_activities">0</h3><p>Actividades</p></div>
+      <div class="kpi"><h3 id="k_peligros">0</h3><p>Peligros</p></div>
+      <div class="kpi"><h3 id="k_controles">0</h3><p>Controles</p></div>
+      <div class="kpi"><h3 id="k_epp">0</h3><p>EPP</p></div>
+    </div>
+
+    <div class="result">
+      <div>
+        <div class="table" id="tableArea"></div>
+      </div>
+      <div>
+        <div class="matrix panel" style="padding:10px">
+          <div style="font-weight:700;margin-bottom:8px">Matriz: Consecuencia vs Probabilidad</div>
+          <img src="matriz_riesgo.png" style="max-width:100%;border-radius:8px;border:2px solid var(--cosapi-light)" alt="matriz"/>
+          <div class="small" style="margin-top:8px">Deslice y revise los niveles de riesgo.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+let DATA = [];
+async function loadDefaultData(){
+  try{
+    const resp = await fetch('data.json');
+    if(!resp.ok) throw 'no json';
+    DATA = await resp.json();
+    normalizeAndPopulate();
+  }catch(e){
+    DATA = [
+      {"Actividad":"Excavación","Peligro":"Caída de objetos","Riesgo":"Lesión","Jerarquia_Control":"Ingeniería","EPP":"Casco","Consecuencia":"Fractura"},
+      {"Actividad":"Carga y acarreo","Peligro":"Atropello","Riesgo":"Lesión grave","Jerarquia_Control":"Control administrativo","EPP":"Chaleco;Guantes","Consecuencia":"Contusión"}
+    ];
+    normalizeAndPopulate();
+  }
+}
+
+function normalizeAndPopulate(){
+  DATA = DATA.map(row => {
+    const r = {};
+    for(const k in row){
+      const nk = k.toString().trim();
+      if(/actividad/i.test(nk)) r.Actividad = row[k];
+      else if(/peligro|aspecto/i.test(nk)) r.Peligro = row[k];
+      else if(/riesgo/i.test(nk)) r.Riesgo = row[k];
+      else if(/jerar|jerarqu|control/i.test(nk)) r.Jerarquia_Control = row[k] || row['Jerarquia_Control'];
+      else if(/epp/i.test(nk)) r.EPP = row[k];
+      else if(/consecuencia/i.test(nk)) r.Consecuencia = row[k];
+      else r[nk]=row[k];
+    }
+    return r;
+  });
+  buildFilters();
+  renderTable(DATA);
+  updateKPIs(DATA);
+}
+
+function uniq(arr){ return [...new Set(arr.filter(Boolean))].sort(); }
+
+function buildFilters(){
+  const actividad = document.getElementById('actividad');
+  const peligro = document.getElementById('peligro');
+  const riesgo = document.getElementById('riesgo');
+  actividad.innerHTML = '<option value=\"\">-- Todos --</option>';
+  peligro.innerHTML = '<option value=\"\">-- Todos --</option>';
+  riesgo.innerHTML = '<option value=\"\">-- Todos --</option>';
+  uniq(DATA.map(d=>d.Actividad)).forEach(v=> actividad.appendChild(new Option(v,v)));
+  uniq(DATA.map(d=>d.Peligro)).forEach(v=> peligro.appendChild(new Option(v,v)));
+  uniq(DATA.map(d=>d.Riesgo)).forEach(v=> riesgo.appendChild(new Option(v,v)));
+  [actividad,peligro,riesgo,document.getElementById('jerar'),document.getElementById('q')].forEach(el=> el.addEventListener('change',applyFilters));
+  document.getElementById('q').addEventListener('input',applyFilters);
+  document.getElementById('clearBtn').addEventListener('click',()=>{
+    document.getElementById('actividad').value='';
+    document.getElementById('peligro').value='';
+    document.getElementById('riesgo').value='';
+    document.getElementById('jerar').value='';
+    document.getElementById('q').value='';
+    applyFilters();
+  });
+}
+
+function applyFilters(){
+  const act = document.getElementById('actividad').value;
+  const pel = document.getElementById('peligro').value;
+  const rie = document.getElementById('riesgo').value;
+  const jer = document.getElementById('jerar').value.toLowerCase();
+  const q = document.getElementById('q').value.toLowerCase();
+  let res = DATA.slice();
+  if(act) res = res.filter(r=> (r.Actividad||'').toString() === act);
+  if(pel) res = res.filter(r=> (r.Peligro||'').toString() === pel);
+  if(rie) res = res.filter(r=> (r.Riesgo||'').toString() === rie);
+  if(jer) res = res.filter(r=> ((r.Jerarquia_Control||'').toString().toLowerCase().indexOf(jer)!==-1));
+  if(q) res = res.filter(r=> JSON.stringify(r).toLowerCase().indexOf(q)!==-1);
+  renderTable(res);
+  updateKPIs(res);
+}
+
+function renderTable(rows){
+  const area = document.getElementById('tableArea');
+  if(!rows || rows.length===0){ area.innerHTML = '<div class=\"small\">Sin coincidencias.</div>'; return; }
+  let html = '';
+  rows.forEach(r=>{
+    html += `<div class="row">
+      <div class="col"><strong>${escapeHtml(r.Actividad||'')}</strong><div class="small">${escapeHtml(r.Peligro||'')}</div></div>
+      <div style="width:200px"><div class="tag">${escapeHtml(r.Riesgo||'')}</div></div>
+      <div style="width:160px"><div class="small">${escapeHtml(r.Jerarquia_Control||'')}</div></div>
+    </div>`;
+  });
+  area.innerHTML = html;
+}
+
+function updateKPIs(rows){
+  document.getElementById('k_activities').textContent = uniq(rows.map(r=>r.Actividad)).length;
+  document.getElementById('k_peligros').textContent = uniq(rows.map(r=>r.Peligro)).length;
+  document.getElementById('k_controles').textContent = uniq(rows.map(r=>r.Jerarquia_Control)).length;
+  const epp = uniq([].concat(...rows.map(r=> (r.EPP||'').toString().split(/[;,]/))).map(x=>x.trim()).filter(Boolean));
+  document.getElementById('k_epp').textContent = epp.length;
+}
+
+function escapeHtml(text){ return String(text||'').replace(/[&<>"]/g, function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m];}); }
+
+document.getElementById('fileInput').addEventListener('change', function(evt){
+  const f = evt.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data, {type:'array'});
+    const first = workbook.SheetNames[0];
+    const sheet = XLSX.utils.sheet_to_json(workbook.Sheets[first], {defval: ''});
+    DATA = sheet;
+    normalizeAndPopulate();
+  };
+  reader.readAsArrayBuffer(f);
+});
+
+loadDefaultData();
+</script>
+</body>
+</html>
